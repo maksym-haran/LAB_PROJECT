@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Text;
 
 namespace VetClinic
@@ -13,7 +14,7 @@ namespace VetClinic
 
             bool running = true;
 
-            // Головний цикл застосунку: працює доки користувач не обере вихід (0)
+            // Головний цикл застосунку працює доки користувач не обере вихід (0)
             while (running)
             {
                 Console.WriteLine("=== Ветеринарна клініка ===");
@@ -23,7 +24,7 @@ namespace VetClinic
                 Console.WriteLine("0 — вихід");
                 Console.Write("Ваш вибір: ");
 
-                // Читаємо вибір як рядок, щоб програма не падала від літер або порожнього Enter
+                // Читаємо вибір як рядок щоб програма не падала від літер або порожнього Enter
                 string choice = Console.ReadLine() ?? "";
                 Console.WriteLine();
 
@@ -35,7 +36,7 @@ namespace VetClinic
                         break;
 
                     case "2":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowCostTable();
                         Pause();
                         break;
 
@@ -65,8 +66,15 @@ namespace VetClinic
             Console.Clear();
         }
 
-        // Пункт 1: Довідка про тему, сутність, довідник і перелік полів
-        // ЗВІР ПОЛЯ ТА ПІДСУМКОВУ ВЕЛИЧИНУ ЗІ СВОЇМ РЯДКОМ У ДОКУМЕНТІ «НАСКРІЗНИЙ ПРОЄКТ З ОПАМ»
+        // Безпечне читання дробового числа (підтримує і крапку, і кому)
+        static bool TryReadDouble(string prompt, out double value)
+        {
+            Console.Write(prompt);
+            string input = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
+            return double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        }
+
+        //Довідка про тему, сутність, довідник і перелік полів
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка про програму ===");
@@ -85,6 +93,47 @@ namespace VetClinic
             Console.WriteLine("  8. bool вакциновано    — чи зроблено вакцинацію (так/ні)");
             Console.WriteLine();
             Console.WriteLine("Підсумкова величина: загальна вартість прийомів за період.");
+        }
+
+        // Пункт 2: Табулювання вартості лікування залежно від ваги тварини
+        static void ShowCostTable()
+        {
+            const double baseVisit = 350.0;     // Базовий огляд, грн
+            const double extendedVisit = 600.0; // Розширений прийом (з аналізами), грн
+            const double drugPerKg = 45.0;      // Вартість препарату за 1 кг ваги, грн
+
+            Console.WriteLine("=== Табулювання вартості прийому за вагою тварини ===");
+            Console.WriteLine($"Базовий огляд: {baseVisit:F2} грн, розширений: {extendedVisit:F2} грн, препарат: {drugPerKg:F2} грн/кг\n");
+
+            if (!TryReadDouble("Початкова вага тварини, кг (наприклад, 2): ", out double from) || from <= 0)
+            {
+                Console.WriteLine("Помилка: початкова вага має бути додатним числом.");
+                return;
+            }
+
+            if (!TryReadDouble("Кінцева вага тварини, кг (наприклад, 20): ", out double to) || to <= from)
+            {
+                Console.WriteLine("Помилка: кінцева вага має бути більшою за початкову.");
+                return;
+            }
+
+            if (!TryReadDouble("Крок табулювання, кг (наприклад, 2.25): ", out double step) || step <= 0)
+            {
+                Console.WriteLine("Помилка: крок має бути додатним числом (більшим за 0).");
+                return;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($"{"Вага (кг)",12}{"Базовий (грн)",16}{"Розширений (грн)",19}");
+            Console.WriteLine(new string('-', 47));
+
+            // Додаємо 1e-9 
+            for (double weight = from; weight <= to + 1e-9; weight += step)
+            {
+                double baseCost = baseVisit + weight * drugPerKg;
+                double extCost = extendedVisit + weight * drugPerKg;
+                Console.WriteLine($"{weight,12:F2}{baseCost,16:F2}{extCost,19:F2}");
+            }
         }
     }
 }
