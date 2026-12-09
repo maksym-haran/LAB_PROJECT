@@ -81,15 +81,22 @@ namespace VetClinic
             Console.WriteLine("Підсумкова величина: загальна виручка і частка щеплених.");
         }
 
-        // Пункт 2: Табулювання вартості лікування залежно від ваги тварини
+        // Обчислення вартості прийому за вагою тварини (лише рахує й повертає значення)
+        static double CalculateVisitCost(double baseFee, double weight, double drugPerKg)
+        {
+            return baseFee + weight * drugPerKg;
+        }
+
+        // Обчислення модельної кількості прийомів лікаря за день (лише рахує й повертає значення)
+        static int CalculateDailyVisits(int doctorNumber, int dayNumber)
+        {
+            return 4 + (doctorNumber * 2 + dayNumber) % 7;
+        }
+
+        // Пункт 2: Запит меж і запуск табулювання
         static void ShowCostTable()
         {
-            const double baseVisit = 350.0;
-            const double extendedVisit = 600.0;
-            const double drugPerKg = 45.0;
-
-            Console.WriteLine("=== Табулювання вартості прийому за вагою тварини ===");
-            Console.WriteLine($"Базовий огляд: {baseVisit:F2} грн, розширений: {extendedVisit:F2} грн, препарат: {drugPerKg:F2} грн/кг\n");
+            Console.WriteLine("=== Табулювання вартості прийому за вагою тварини ===\n");
 
             if (!TryReadDouble("Початкова вага тварини, кг (наприклад, 2): ", out double from) || from <= 0)
             {
@@ -109,19 +116,36 @@ namespace VetClinic
                 return;
             }
 
+            PrintCostTable(from, to, step);
+        }
+
+        // Табулювання вартості прийому як окремий метод із трьома параметрами
+        static void PrintCostTable(double from, double to, double step)
+        {
+            if (from <= 0 || to <= from || step <= 0)
+            {
+                Console.WriteLine("Некоректні межі або крок табулювання.");
+                return;
+            }
+
+            const double baseVisit = 350.0;
+            const double extendedVisit = 600.0;
+            const double drugPerKg = 45.0;
+
             Console.WriteLine();
+            Console.WriteLine($"Базовий огляд: {baseVisit:F2} грн, розширений: {extendedVisit:F2} грн, препарат: {drugPerKg:F2} грн/кг");
             Console.WriteLine($"{"Вага (кг)",12}{"Базовий (грн)",16}{"Розширений (грн)",19}");
             Console.WriteLine(new string('-', 47));
 
             for (double weight = from; weight <= to + 1e-9; weight += step)
             {
-                double baseCost = baseVisit + weight * drugPerKg;
-                double extCost = extendedVisit + weight * drugPerKg;
+                double baseCost = CalculateVisitCost(baseVisit, weight, drugPerKg);
+                double extCost = CalculateVisitCost(extendedVisit, weight, drugPerKg);
                 Console.WriteLine($"{weight,12:F2}{baseCost,16:F2}{extCost,19:F2}");
             }
         }
 
-        // Пункт 3: Таблиця з двома входами (лікарі × дні) + підсумки
+        // Пункт 3: Запит розмірів і запуск побудови таблиці прийомів
         static void ShowVisitsTable()
         {
             Console.WriteLine("=== Таблиця кількості прийомів лікарів за днями ===\n");
@@ -137,6 +161,18 @@ namespace VetClinic
             if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
             {
                 Console.WriteLine("Помилка: кількість днів має бути цілим числом, більшим за 0.");
+                return;
+            }
+
+            PrintVisitsTable(rows, cols);
+        }
+
+        // Побудова двовимірної таблиці прийомів із підсумками по рядках і стовпцях
+        static void PrintVisitsTable(int rows, int cols)
+        {
+            if (rows <= 0 || cols <= 0)
+            {
+                Console.WriteLine("Нема чого виводити.");
                 return;
             }
 
@@ -161,7 +197,7 @@ namespace VetClinic
 
                 for (int col = 1; col <= cols; col++)
                 {
-                    int visits = 4 + (row * 2 + col) % 7;
+                    int visits = CalculateDailyVisits(row, col);
                     Console.Write($"{visits,9}");
                     rowTotal += visits;
                     colTotals[col - 1] += visits;
