@@ -52,12 +52,52 @@ namespace VetClinic
             Console.Clear();
         }
 
-        // Допоміжний метод для читання дробового числа
-        static bool TryReadDouble(string prompt, out double value)
+        // Безпечне читання дробового числа в межах [min; max] із повтором при помилці (Рівень Б)
+        static double ReadDouble(string prompt, double min, double max)
         {
-            Console.Write(prompt);
-            string input = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
-            return double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
+
+                if (!double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                {
+                    Console.WriteLine("Помилка: введено не число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min:F2} до {max:F2}. Спробуйте ще раз.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        // Безпечне читання цілого числа в межах [min; max] із повтором при помилці (Рівень Б)
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+
+                if (!int.TryParse(input, out int value))
+                {
+                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}. Спробуйте ще раз.");
+                    continue;
+                }
+
+                return value;
+            }
         }
 
         // Пункт 1: Довідка про тему, сутність, довідник і перелік полів
@@ -93,28 +133,14 @@ namespace VetClinic
             return 4 + (doctorNumber * 2 + dayNumber) % 7;
         }
 
-        // Пункт 2: Запит меж і запуск табулювання
+        // Пункт 2: Запит параметрів через ReadDouble і виклик табулювання
         static void ShowCostTable()
         {
             Console.WriteLine("=== Табулювання вартості прийому за вагою тварини ===\n");
 
-            if (!TryReadDouble("Початкова вага тварини, кг (наприклад, 2): ", out double from) || from <= 0)
-            {
-                Console.WriteLine("Помилка: початкова вага має бути додатним числом.");
-                return;
-            }
-
-            if (!TryReadDouble("Кінцева вага тварини, кг (наприклад, 20): ", out double to) || to <= from)
-            {
-                Console.WriteLine("Помилка: кінцева вага має бути більшою за початкову.");
-                return;
-            }
-
-            if (!TryReadDouble("Крок табулювання, кг (наприклад, 2.25): ", out double step) || step <= 0)
-            {
-                Console.WriteLine("Помилка: крок має бути додатним числом (більшим за 0).");
-                return;
-            }
+            double from = ReadDouble("Початкова вага тварини, кг (0,5..100): ", 0.5, 100.0);
+            double to = ReadDouble($"Кінцева вага тварини, кг ({from + 0.5:F1}..150): ", from + 0.5, 150.0);
+            double step = ReadDouble($"Крок табулювання, кг (0,1..{to - from:F2}): ", 0.1, to - from);
 
             PrintCostTable(from, to, step);
         }
@@ -145,24 +171,13 @@ namespace VetClinic
             }
         }
 
-        // Пункт 3: Запит розмірів і запуск побудови таблиці прийомів
+        // Пункт 3: Запит розмірів через ReadInt і виклик побудови таблиці
         static void ShowVisitsTable()
         {
             Console.WriteLine("=== Таблиця кількості прийомів лікарів за днями ===\n");
 
-            Console.Write("Введіть кількість лікарів (рядків, наприклад, 4): ");
-            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
-            {
-                Console.WriteLine("Помилка: кількість лікарів має бути цілим числом, більшим за 0.");
-                return;
-            }
-
-            Console.Write("Введіть кількість днів (стовпців, наприклад, 5): ");
-            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
-            {
-                Console.WriteLine("Помилка: кількість днів має бути цілим числом, більшим за 0.");
-                return;
-            }
+            int rows = ReadInt("Введіть кількість лікарів (1..20): ", 1, 20);
+            int cols = ReadInt("Введіть кількість днів (1..14): ", 1, 14);
 
             PrintVisitsTable(rows, cols);
         }
