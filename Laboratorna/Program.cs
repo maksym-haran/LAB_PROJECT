@@ -14,7 +14,7 @@ namespace VetClinic
 
             bool running = true;
 
-            // Головний цикл застосунку працює доки користувач не обере вихід (0)
+            // Головний цикл застосунку: працює доки користувач не обере вихід (0)
             while (running)
             {
                 Console.WriteLine("=== Ветеринарна клініка ===");
@@ -41,7 +41,7 @@ namespace VetClinic
                         break;
 
                     case "3":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowVisitsTable();
                         Pause();
                         break;
 
@@ -74,7 +74,7 @@ namespace VetClinic
             return double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
         }
 
-        //Довідка про тему, сутність, довідник і перелік полів
+        // Довідка про тему, сутність, довідник і перелік полів
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка про програму ===");
@@ -95,7 +95,7 @@ namespace VetClinic
             Console.WriteLine("Підсумкова величина: загальна вартість прийомів за період.");
         }
 
-        // Пункт 2: Табулювання вартості лікування залежно від ваги тварини
+        //Табулювання вартості лікування залежно від ваги тварини
         static void ShowCostTable()
         {
             const double baseVisit = 350.0;     // Базовий огляд, грн
@@ -127,13 +127,80 @@ namespace VetClinic
             Console.WriteLine($"{"Вага (кг)",12}{"Базовий (грн)",16}{"Розширений (грн)",19}");
             Console.WriteLine(new string('-', 47));
 
-            // Додаємо 1e-9 
+            // Додаємо 1e-9, щоб через похибку double не зник останній рядок таблиці
             for (double weight = from; weight <= to + 1e-9; weight += step)
             {
                 double baseCost = baseVisit + weight * drugPerKg;
                 double extCost = extendedVisit + weight * drugPerKg;
                 Console.WriteLine($"{weight,12:F2}{baseCost,16:F2}{extCost,19:F2}");
             }
+        }
+
+        // Пункт 3: Таблиця з двома входами (лікарі × дні) + підсумки по рядках і стовпцях (Рівень Б)
+        static void ShowVisitsTable()
+        {
+            Console.WriteLine("=== Таблиця кількості прийомів лікарів за днями ===\n");
+
+            // Введення меж таблиці користувачем із перевіркою (Рівень Б)
+            Console.Write("Введіть кількість лікарів (рядків, наприклад, 4): ");
+            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
+            {
+                Console.WriteLine("Помилка: кількість лікарів має бути цілим числом, більшим за 0.");
+                return;
+            }
+
+            Console.Write("Введіть кількість днів (стовпців, наприклад, 5): ");
+            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
+            {
+                Console.WriteLine("Помилка: кількість днів має бути цілим числом, більшим за 0.");
+                return;
+            }
+
+            // Масив для накопичення підсумків по кожному стовпцю
+            int[] colTotals = new int[cols];
+            int grandTotal = 0;
+
+            Console.WriteLine();
+
+            // Шапка таблиці
+            Console.Write($"{"Лікар",-12}");
+            for (int col = 1; col <= cols; col++)
+            {
+                Console.Write($"{$"День {col}",9}");
+            }
+            Console.WriteLine($"{"Разом",10}");
+
+            string separator = new string('-', 12 + cols * 9 + 10);
+            Console.WriteLine(separator);
+
+            // Зовнішній цикл — рядки (лікарі), внутрішній — стовпці (дні)
+            for (int row = 1; row <= rows; row++)
+            {
+                int rowTotal = 0; // Підсумок прийомів для одного лікаря
+                Console.Write($"{$"Лікар #{row}",-12}");
+
+                for (int col = 1; col <= cols; col++)
+                {
+                    // Модельна кількість прийомів за день (від 4 до 10)
+                    int visits = 4 + (row * 2 + col) % 7;
+
+                    Console.Write($"{visits,9}");
+                    rowTotal += visits;
+                    colTotals[col - 1] += visits;
+                }
+
+                grandTotal += rowTotal;
+                Console.WriteLine($"{rowTotal,10}");
+            }
+
+            // Рядок підсумків по стовпцях і загальний підсумок у правому нижньому куті
+            Console.WriteLine(separator);
+            Console.Write($"{"Разом",-12}");
+            for (int col = 0; col < cols; col++)
+            {
+                Console.Write($"{colTotals[col],9}");
+            }
+            Console.WriteLine($"{grandTotal,10}");
         }
     }
 }
