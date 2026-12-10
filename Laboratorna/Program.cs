@@ -36,7 +36,7 @@ namespace VetClinic
                 switch (choice)
                 {
                     case "1":
-                        PrintVisitCosts(costs, count);
+                        PrintAllVisits(ids, petNames, speciesIds, owners, doctors, dates, costs, vaccinated, count);
                         Pause();
                         break;
                     case "2":
@@ -45,8 +45,14 @@ namespace VetClinic
                             ref count, ref nextId, Capacity);
                         Pause();
                         break;
+                    case "3":
+                        SeedDemoData(
+                            ids, petNames, speciesIds, owners, doctors, dates, costs, vaccinated,
+                            ref count, ref nextId, Capacity);
+                        Pause();
+                        break;
                     case "4":
-                        PrintVisitCosts(costs, count);
+                        PrintAllVisits(ids, petNames, speciesIds, owners, doctors, dates, costs, vaccinated, count);
                         int numberToRemove = ReadInt($"Введіть номер рядка для видалення (1..{Capacity}): ", 1, Capacity);
                         RemoveAt(
                             ids, petNames, speciesIds, owners, doctors, dates, costs, vaccinated,
@@ -55,7 +61,7 @@ namespace VetClinic
                         Pause();
                         break;
                     case "5":
-                        PrintVisitCosts(costs, count);
+                        PrintAllVisits(ids, petNames, speciesIds, owners, doctors, dates, costs, vaccinated, count);
                         if (FindMaxVisitCost(costs, count, out double maxCost, out int maxIndex))
                         {
                             CalculateStatistics(costs, count, out double totalSum, out double avgCost);
@@ -90,6 +96,7 @@ namespace VetClinic
             Console.WriteLine("=== Ветеринарна клініка ===");
             Console.WriteLine("1 — показати всі записи");
             Console.WriteLine("2 — додати запис");
+            Console.WriteLine("3 — заповнити тестовими даними (6 записів)");
             Console.WriteLine("4 — видалити запис за номером рядка");
             Console.WriteLine("5 — показати статистику прийомів");
             Console.WriteLine("6 — табулювання вартості прийому за вагою тварини");
@@ -207,6 +214,35 @@ namespace VetClinic
             }
         }
 
+        // Виведення всіх записів таблицею з вирівняними стовпцями (перебір лише до count)
+        static void PrintAllVisits(
+            int[] ids, string[] petNames, int[] speciesIds, string[] owners,
+            string[] doctors, DateTime[] dates, double[] costs, bool[] vaccinated, int count)
+        {
+            Console.WriteLine("=== Усі прийоми ветеринарної клініки ===\n");
+
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine(
+                $"{"№",4}  {"Кличка",-12} {"Вид",4}  {"Власник",-18} {"Лікар",-16} {"Дата",10}  {"Вартість",10}  {"Щепл.",6}");
+            Console.WriteLine(new string('-', 91));
+
+            for (int i = 0; i < count; i++)
+            {
+                string mark = vaccinated[i] ? "так" : "ні";
+                string dateText = dates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+                Console.WriteLine(
+                    $"{ids[i],4}  {petNames[i],-12} {speciesIds[i],4}  {owners[i],-18} {doctors[i],-16} {dateText,10}  {costs[i],10:F2}  {mark,6}");
+            }
+
+            Console.WriteLine(new string('-', 91));
+            Console.WriteLine($"Записів: {count}.");
+        }
+
         // Додавання повного запису прийому в 8 паралельних масивів
         static void AddVisit(
             int[] ids, string[] petNames, int[] speciesIds, string[] owners,
@@ -244,6 +280,59 @@ namespace VetClinic
             nextId++;
 
             Console.WriteLine($"\nДодано прийом №{ids[count - 1]} ({petName}).");
+        }
+
+        // Заповнення сховища 6 готовими записами без запитань користувачу
+        static void SeedDemoData(
+            int[] ids, string[] petNames, int[] speciesIds, string[] owners,
+            string[] doctors, DateTime[] dates, double[] costs, bool[] vaccinated,
+            ref int count, ref int nextId, int capacity)
+        {
+            string[] demoPets = { "Рекс", "Мурка", "Сніжок", "Кеша", "Луна", "Бобік" };
+            int[] demoSpecies = { 1, 2, 3, 4, 2, 1 };
+            string[] demoOwners =
+            {
+                "Коваленко Іван", "Шевченко Олена", "Мельник Тарас",
+                "Бондар Марія", "Ткаченко Олег", "Савченко Анна"
+            };
+            string[] demoDoctors =
+            {
+                "Петренко О.В.", "Іваненко С.М.", "Сидоренко К.П.",
+                "Петренко О.В.", "Іваненко С.М.", "Сидоренко К.П."
+            };
+            DateTime[] demoDates =
+            {
+                new DateTime(2026, 3, 12), new DateTime(2026, 3, 14), new DateTime(2026, 3, 15),
+                new DateTime(2026, 3, 18), new DateTime(2026, 3, 20), new DateTime(2026, 3, 22)
+            };
+            double[] demoCosts = { 650.0, 480.0, 350.0, 420.0, 920.0, 1180.0 };
+            bool[] demoVaccinated = { true, true, false, false, true, true };
+
+            int added = 0;
+
+            for (int i = 0; i < demoPets.Length; i++)
+            {
+                if (count == capacity)
+                {
+                    Console.WriteLine("Сховище заповнене — частину тестових записів не додано.");
+                    break;
+                }
+
+                ids[count] = nextId;
+                petNames[count] = demoPets[i];
+                speciesIds[count] = demoSpecies[i];
+                owners[count] = demoOwners[i];
+                doctors[count] = demoDoctors[i];
+                dates[count] = demoDates[i];
+                costs[count] = demoCosts[i];
+                vaccinated[count] = demoVaccinated[i];
+
+                count++;
+                nextId++;
+                added++;
+            }
+
+            Console.WriteLine($"Додано тестових записів: {added}. Усього у сховищі: {count}.");
         }
 
         // Видалення запису за індексом зі зсувом усіх 8 паралельних масивів вліво
@@ -284,26 +373,6 @@ namespace VetClinic
 
             count--;
             Console.WriteLine($"Запис №{removedId} ({removedPet}) успішно видалено.");
-        }
-
-        // Тимчасове виведення вартостей із ЛР №9 (у наступному коміті замінимо повною таблицею)
-        static void PrintVisitCosts(double[] values, int count)
-        {
-            Console.WriteLine("=== Вартості прийомів у клініці ===");
-
-            if (count == 0)
-            {
-                Console.WriteLine("Записів поки немає.");
-                return;
-            }
-
-            Console.WriteLine($"{"№",4} | {"Вартість (грн)",16}");
-            Console.WriteLine(new string('-', 23));
-
-            for (int i = 0; i < count; i++)
-            {
-                Console.WriteLine($"{i + 1,4} | {values[i],16:F2}");
-            }
         }
 
         // Пошук найбільшої вартості та її індексу через два out-параметри
