@@ -11,6 +11,11 @@ namespace VetClinic
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
+            // Масив вартостей прийомів і лічильник оголошені локально в Main (без static-полів класу)
+            const int Capacity = 100;
+            double[] visitCosts = new double[Capacity];
+            int visitCount = 0;
+
             bool running = true;
 
             while (running)
@@ -24,6 +29,16 @@ namespace VetClinic
                     case "1": ShowAbout(); Pause(); break;
                     case "2": ShowCostTable(); Pause(); break;
                     case "3": ShowVisitsTable(); Pause(); break;
+                    case "4":
+                        double newCost = ReadDouble("Введіть вартість прийому, грн (0..50000): ", 0.0, 50000.0);
+                        AddVisitCost(visitCosts, ref visitCount, newCost, Capacity);
+                        Console.WriteLine($"Кількість записів у Main після додавання: {visitCount}");
+                        Pause();
+                        break;
+                    case "5":
+                        PrintVisitCosts(visitCosts, visitCount);
+                        Pause();
+                        break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -40,6 +55,8 @@ namespace VetClinic
             Console.WriteLine("1 — довідка про програму");
             Console.WriteLine("2 — табулювання вартості прийому за вагою тварини");
             Console.WriteLine("3 — таблиця прийомів лікарів за днями");
+            Console.WriteLine("4 — додати вартість прийому");
+            Console.WriteLine("5 — показати всі вартості прийомів");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -52,7 +69,7 @@ namespace VetClinic
             Console.Clear();
         }
 
-        // Безпечне читання дробового числа в межах [min; max] із повтором при помилці (Рівень Б)
+        // Безпечне читання дробового числа в межах [min; max] із повтором при помилці
         static double ReadDouble(string prompt, double min, double max)
         {
             while (true)
@@ -76,7 +93,7 @@ namespace VetClinic
             }
         }
 
-        // Безпечне читання цілого числа в межах [min; max] із повтором при помилці (Рівень Б)
+        // Безпечне читання цілого числа в межах [min; max] із повтором при помилці
         static int ReadInt(string prompt, int min, int max)
         {
             while (true)
@@ -229,6 +246,40 @@ namespace VetClinic
                 Console.Write($"{colTotals[col],9}");
             }
             Console.WriteLine($"{grandTotal,10}");
+        }
+
+        // Додавання нової вартості прийому в масив із передачею лічильника через ref
+        static void AddVisitCost(double[] values, ref int count, double newValue, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Місця в масиві більше немає (досягнуто місткості 100 записів).");
+                return;
+            }
+
+            values[count] = newValue;
+            count++;
+            Console.WriteLine($"Вартість прийому {newValue:F2} грн додано під номером #{count}.");
+        }
+
+        // Виведення вмісту масиву до count у вигляді пронумерованої таблиці (без читання з клавіатури)
+        static void PrintVisitCosts(double[] values, int count)
+        {
+            Console.WriteLine("=== Вартості прийомів у клініці ===");
+
+            if (count == 0)
+            {
+                Console.WriteLine("Список прийомів порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4} | {"Вартість (грн)",16}");
+            Console.WriteLine(new string('-', 23));
+
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{i + 1,4} | {values[i],16:F2}");
+            }
         }
     }
 }
