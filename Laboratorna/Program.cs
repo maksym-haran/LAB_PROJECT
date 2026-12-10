@@ -39,6 +39,27 @@ namespace VetClinic
                         PrintVisitCosts(visitCosts, visitCount);
                         Pause();
                         break;
+                    case "6":
+                        PrintVisitCosts(visitCosts, visitCount);
+                        if (FindMaxVisitCost(visitCosts, visitCount, out double maxCost, out int maxIndex))
+                        {
+                            CalculateStatistics(visitCosts, visitCount, out double totalSum, out double avgCost);
+                            Console.WriteLine();
+                            Console.WriteLine($"Кількість прийомів:       {visitCount}");
+                            Console.WriteLine($"Загальна виручка:         {totalSum:F2} грн");
+                            Console.WriteLine($"Середня вартість прийому: {avgCost:F2} грн");
+                            Console.WriteLine($"Найдорожчий прийом:       #{maxIndex + 1} ({maxCost:F2} грн)");
+                        }
+                        else
+                        {
+                            Console.WriteLine("Статистика недоступна: масив порожній.");
+                        }
+                        Pause();
+                        break;
+                    case "7":
+                        DemonstrateValueVsReference();
+                        Pause();
+                        break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -57,6 +78,8 @@ namespace VetClinic
             Console.WriteLine("3 — таблиця прийомів лікарів за днями");
             Console.WriteLine("4 — додати вартість прийому");
             Console.WriteLine("5 — показати всі вартості прийомів");
+            Console.WriteLine("6 — показати статистику прийомів");
+            Console.WriteLine("7 — дослід: значимий і посилальний типи");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -280,6 +303,78 @@ namespace VetClinic
             {
                 Console.WriteLine($"{i + 1,4} | {values[i],16:F2}");
             }
+        }
+
+        // Пошук найбільшої вартості та її індексу через два out-параметри (порожній набір оброблено окремо)
+        static bool FindMaxVisitCost(double[] values, int count, out double maxValue, out int maxIndex)
+        {
+            if (count <= 0)
+            {
+                maxValue = 0;
+                maxIndex = -1;
+                return false;
+            }
+
+            maxValue = values[0];
+            maxIndex = 0;
+
+            for (int i = 1; i < count; i++)
+            {
+                if (values[i] > maxValue)
+                {
+                    maxValue = values[i];
+                    maxIndex = i;
+                }
+            }
+
+            return true;
+        }
+
+        // Обчислення суми та середньої вартості через два out-параметри із захистом від ділення на нуль
+        static void CalculateStatistics(double[] values, int count, out double sum, out double average)
+        {
+            sum = 0;
+            for (int i = 0; i < count; i++)
+            {
+                sum += values[i];
+            }
+
+            average = count > 0 ? sum / count : 0;
+        }
+
+        // Спроба змінити int-параметр без ref (змінюється лише копія всередині методу)
+        static void TryIncreaseInt(int value)
+        {
+            value += 100;
+            Console.WriteLine($"  Усередині TryIncreaseInt: value = {value}");
+        }
+
+        // Зміна елемента масиву (масив передається за посиланням, зміна залишається назовні)
+        static void IncreaseFirstElement(int[] values)
+        {
+            if (values.Length > 0)
+            {
+                values[0] += 100;
+                Console.WriteLine($"  Усередині IncreaseFirstElement: values[0] = {values[0]}");
+            }
+        }
+
+        // Пункт 7: Демонстрація різниці між значимим і посилальним типом (Рівень А, п. 4)
+        static void DemonstrateValueVsReference()
+        {
+            Console.WriteLine("=== Дослід: значимий тип (int) і посилальний тип (масив) ===\n");
+
+            int singlePrice = 350;
+            Console.WriteLine($"1. Значимий тип int (без ref):");
+            Console.WriteLine($"  До виклику:    singlePrice = {singlePrice}");
+            TryIncreaseInt(singlePrice);
+            Console.WriteLine($"  Після виклику: singlePrice = {singlePrice} (оригінал не змінився)\n");
+
+            int[] prices = { 350, 500, 650 };
+            Console.WriteLine($"2. Посилальний тип int[] (масив):");
+            Console.WriteLine($"  До виклику:    prices[0] = {prices[0]}");
+            IncreaseFirstElement(prices);
+            Console.WriteLine($"  Після виклику: prices[0] = {prices[0]} (елемент змінився назовні)");
         }
     }
 }
