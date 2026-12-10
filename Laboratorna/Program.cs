@@ -11,10 +11,19 @@ namespace VetClinic
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
-            // Масив вартостей прийомів і лічильник оголошені локально в Main (без static-полів класу)
+            // 8 паралельних масивів головної сутності «Прийом» (розвиток масиву з ЛР №9)
             const int Capacity = 100;
-            double[] visitCosts = new double[Capacity];
-            int visitCount = 0;
+            int[] ids = new int[Capacity];
+            string[] petNames = new string[Capacity];
+            int[] speciesIds = new int[Capacity];
+            string[] owners = new string[Capacity];
+            string[] doctors = new string[Capacity];
+            DateTime[] dates = new DateTime[Capacity];
+            double[] costs = new double[Capacity];
+            bool[] vaccinated = new bool[Capacity];
+
+            int count = 0;
+            int nextId = 1;
 
             bool running = true;
 
@@ -26,47 +35,46 @@ namespace VetClinic
 
                 switch (choice)
                 {
-                    case "1": ShowAbout(); Pause(); break;
-                    case "2": ShowCostTable(); Pause(); break;
-                    case "3": ShowVisitsTable(); Pause(); break;
+                    case "1":
+                        PrintVisitCosts(costs, count);
+                        Pause();
+                        break;
+                    case "2":
+                        AddVisit(
+                            ids, petNames, speciesIds, owners, doctors, dates, costs, vaccinated,
+                            ref count, ref nextId, Capacity);
+                        Pause();
+                        break;
                     case "4":
-                        double newCost = ReadDouble("Введіть вартість прийому, грн (0..50000): ", 0.0, 50000.0);
-                        AddVisitCost(visitCosts, ref visitCount, newCost, Capacity);
-                        Console.WriteLine($"Кількість записів у Main після додавання: {visitCount}");
+                        PrintVisitCosts(costs, count);
+                        int numberToRemove = ReadInt($"Введіть номер рядка для видалення (1..{Capacity}): ", 1, Capacity);
+                        RemoveAt(
+                            ids, petNames, speciesIds, owners, doctors, dates, costs, vaccinated,
+                            ref count, numberToRemove - 1);
+                        Console.WriteLine($"Кількість записів у Main після видалення: {count}");
                         Pause();
                         break;
                     case "5":
-                        PrintVisitCosts(visitCosts, visitCount);
-                        Pause();
-                        break;
-                    case "6":
-                        PrintVisitCosts(visitCosts, visitCount);
-                        if (FindMaxVisitCost(visitCosts, visitCount, out double maxCost, out int maxIndex))
+                        PrintVisitCosts(costs, count);
+                        if (FindMaxVisitCost(costs, count, out double maxCost, out int maxIndex))
                         {
-                            CalculateStatistics(visitCosts, visitCount, out double totalSum, out double avgCost);
+                            CalculateStatistics(costs, count, out double totalSum, out double avgCost);
                             Console.WriteLine();
-                            Console.WriteLine($"Кількість прийомів:       {visitCount}");
+                            Console.WriteLine($"Кількість прийомів:       {count}");
                             Console.WriteLine($"Загальна виручка:         {totalSum:F2} грн");
                             Console.WriteLine($"Середня вартість прийому: {avgCost:F2} грн");
-                            Console.WriteLine($"Найдорожчий прийом:       #{maxIndex + 1} ({maxCost:F2} грн)");
+                            Console.WriteLine($"Найдорожчий прийом:       №{ids[maxIndex]} — {petNames[maxIndex]} ({maxCost:F2} грн)");
                         }
                         else
                         {
-                            Console.WriteLine("Статистика недоступна: масив порожній.");
+                            Console.WriteLine("Статистика недоступна: сховище порожнє.");
                         }
                         Pause();
                         break;
-                    case "7":
-                        DemonstrateValueVsReference();
-                        Pause();
-                        break;
-                    case "8":
-                        PrintVisitCosts(visitCosts, visitCount);
-                        int numberToRemove = ReadInt($"Введіть номер запису для видалення (1..{Capacity}): ", 1, Capacity);
-                        RemoveAt(visitCosts, ref visitCount, numberToRemove - 1);
-                        Console.WriteLine($"Кількість записів у Main після видалення: {visitCount}");
-                        Pause();
-                        break;
+                    case "6": ShowCostTable(); Pause(); break;
+                    case "7": ShowVisitsTable(); Pause(); break;
+                    case "8": ShowAbout(); Pause(); break;
+                    case "9": DemonstrateValueVsReference(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -80,14 +88,14 @@ namespace VetClinic
         static void ShowMenu()
         {
             Console.WriteLine("=== Ветеринарна клініка ===");
-            Console.WriteLine("1 — довідка про програму");
-            Console.WriteLine("2 — табулювання вартості прийому за вагою тварини");
-            Console.WriteLine("3 — таблиця прийомів лікарів за днями");
-            Console.WriteLine("4 — додати вартість прийому");
-            Console.WriteLine("5 — показати всі вартості прийомів");
-            Console.WriteLine("6 — показати статистику прийомів");
-            Console.WriteLine("7 — дослід: значимий і посилальний типи");
-            Console.WriteLine("8 — видалити вартість прийому за номером");
+            Console.WriteLine("1 — показати всі записи");
+            Console.WriteLine("2 — додати запис");
+            Console.WriteLine("4 — видалити запис за номером рядка");
+            Console.WriteLine("5 — показати статистику прийомів");
+            Console.WriteLine("6 — табулювання вартості прийому за вагою тварини");
+            Console.WriteLine("7 — таблиця прийомів лікарів за днями");
+            Console.WriteLine("8 — довідка про програму");
+            Console.WriteLine("9 — дослід: значимий і посилальний типи");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -98,6 +106,23 @@ namespace VetClinic
             Console.WriteLine("\nНатисніть будь-яку клавішу...");
             Console.ReadKey(true);
             Console.Clear();
+        }
+
+        // Безпечне читання непорожнього рядка
+        static string ReadText(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+
+                if (input.Length > 0)
+                {
+                    return input;
+                }
+
+                Console.WriteLine("Помилка: поле не може бути порожнім. Спробуйте ще раз.");
+            }
         }
 
         // Безпечне читання дробового числа в межах [min; max] із повтором при помилці
@@ -148,7 +173,177 @@ namespace VetClinic
             }
         }
 
-        // Пункт 1: Довідка про тему, сутність, довідник і перелік полів
+        // Безпечне читання дати у форматі дд.мм.рррр
+        static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+
+                if (DateTime.TryParseExact(input, "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out DateTime date)
+                    && date.Year >= 2000 && date.Year <= 2100)
+                {
+                    return date;
+                }
+
+                Console.WriteLine("Помилка: введіть коректну дату у форматі дд.мм.рррр (наприклад, 15.04.2026).");
+            }
+        }
+
+        // Безпечне читання логічного значення (так / ні)
+        static bool ReadBool(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim().ToLower();
+
+                if (input == "так") return true;
+                if (input == "ні") return false;
+
+                Console.WriteLine("Помилка: введіть «так» або «ні». Спробуйте ще раз.");
+            }
+        }
+
+        // Додавання повного запису прийому в 8 паралельних масивів
+        static void AddVisit(
+            int[] ids, string[] petNames, int[] speciesIds, string[] owners,
+            string[] doctors, DateTime[] dates, double[] costs, bool[] vaccinated,
+            ref int count, ref int nextId, int capacity)
+        {
+            if (count == capacity)
+            {
+                Console.WriteLine("Сховище заповнене (досягнуто місткості 100 записів). Видаліть зайві записи.");
+                return;
+            }
+
+            Console.WriteLine("=== Додавання нового прийому ===\n");
+
+            // Спершу збираємо всі поля в локальні змінні, щоб не залишити напівзаповнений запис
+            string petName = ReadText("Кличка тварини: ");
+            int speciesId = ReadInt("Код виду тварини (1 — собака, 2 — кіт, 3 — гризун, 4 — птах, 5 — інше): ", 1, 5);
+            string owner = ReadText("Прізвище та ім'я власника: ");
+            string doctor = ReadText("Прізвище та ім'я лікаря: ");
+            DateTime date = ReadDate("Дата прийому (дд.мм.рррр): ");
+            double cost = ReadDouble("Вартість прийому, грн (0..100000): ", 0.0, 100000.0);
+            bool isVaccinated = ReadBool("Тварина щеплена? (так/ні): ");
+
+            // Синхронний запис усіх 8 полів під індексом count; номер призначає програма
+            ids[count] = nextId;
+            petNames[count] = petName;
+            speciesIds[count] = speciesId;
+            owners[count] = owner;
+            doctors[count] = doctor;
+            dates[count] = date;
+            costs[count] = cost;
+            vaccinated[count] = isVaccinated;
+
+            count++;
+            nextId++;
+
+            Console.WriteLine($"\nДодано прийом №{ids[count - 1]} ({petName}).");
+        }
+
+        // Видалення запису за індексом зі зсувом усіх 8 паралельних масивів вліво
+        static void RemoveAt(
+            int[] ids, string[] petNames, int[] speciesIds, string[] owners,
+            string[] doctors, DateTime[] dates, double[] costs, bool[] vaccinated,
+            ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: неправильний номер запису. Масив залишився без змін.");
+                return;
+            }
+
+            int removedId = ids[index];
+            string removedPet = petNames[index];
+
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                petNames[i] = petNames[i + 1];
+                speciesIds[i] = speciesIds[i + 1];
+                owners[i] = owners[i + 1];
+                doctors[i] = doctors[i + 1];
+                dates[i] = dates[i + 1];
+                costs[i] = costs[i + 1];
+                vaccinated[i] = vaccinated[i + 1];
+            }
+
+            ids[count - 1] = 0;
+            petNames[count - 1] = "";
+            speciesIds[count - 1] = 0;
+            owners[count - 1] = "";
+            doctors[count - 1] = "";
+            dates[count - 1] = default;
+            costs[count - 1] = 0;
+            vaccinated[count - 1] = false;
+
+            count--;
+            Console.WriteLine($"Запис №{removedId} ({removedPet}) успішно видалено.");
+        }
+
+        // Тимчасове виведення вартостей із ЛР №9 (у наступному коміті замінимо повною таблицею)
+        static void PrintVisitCosts(double[] values, int count)
+        {
+            Console.WriteLine("=== Вартості прийомів у клініці ===");
+
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4} | {"Вартість (грн)",16}");
+            Console.WriteLine(new string('-', 23));
+
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{i + 1,4} | {values[i],16:F2}");
+            }
+        }
+
+        // Пошук найбільшої вартості та її індексу через два out-параметри
+        static bool FindMaxVisitCost(double[] values, int count, out double maxValue, out int maxIndex)
+        {
+            if (count <= 0)
+            {
+                maxValue = 0;
+                maxIndex = -1;
+                return false;
+            }
+
+            maxValue = values[0];
+            maxIndex = 0;
+
+            for (int i = 1; i < count; i++)
+            {
+                if (values[i] > maxValue)
+                {
+                    maxValue = values[i];
+                    maxIndex = i;
+                }
+            }
+
+            return true;
+        }
+
+        // Обчислення суми та середньої вартості через два out-параметри із захистом від ділення на нуль
+        static void CalculateStatistics(double[] values, int count, out double sum, out double average)
+        {
+            sum = 0;
+            for (int i = 0; i < count; i++)
+            {
+                sum += values[i];
+            }
+
+            average = count > 0 ? sum / count : 0;
+        }
+
+        // Довідка про тему, сутність, довідник і перелік полів
         static void ShowAbout()
         {
             Console.WriteLine("=== Довідка про програму ===");
@@ -169,19 +364,19 @@ namespace VetClinic
             Console.WriteLine("Підсумкова величина: загальна виручка і частка щеплених.");
         }
 
-        // Обчислення вартості прийому за вагою тварини (лише рахує й повертає значення)
+        // Обчислення вартості прийому за вагою тварини
         static double CalculateVisitCost(double baseFee, double weight, double drugPerKg)
         {
             return baseFee + weight * drugPerKg;
         }
 
-        // Обчислення модельної кількості прийомів лікаря за день (лише рахує й повертає значення)
+        // Обчислення модельної кількості прийомів лікаря за день
         static int CalculateDailyVisits(int doctorNumber, int dayNumber)
         {
             return 4 + (doctorNumber * 2 + dayNumber) % 7;
         }
 
-        // Пункт 2: Запит параметрів через ReadDouble і виклик табулювання
+        // Запит параметрів через ReadDouble і виклик табулювання
         static void ShowCostTable()
         {
             Console.WriteLine("=== Табулювання вартості прийому за вагою тварини ===\n");
@@ -219,7 +414,7 @@ namespace VetClinic
             }
         }
 
-        // Пункт 3: Запит розмірів через ReadInt і виклик побудови таблиці
+        // Запит розмірів через ReadInt і виклик побудови таблиці
         static void ShowVisitsTable()
         {
             Console.WriteLine("=== Таблиця кількості прийомів лікарів за днями ===\n");
@@ -279,106 +474,14 @@ namespace VetClinic
             Console.WriteLine($"{grandTotal,10}");
         }
 
-        // Додавання нової вартості прийому в масив із передачею лічильника через ref
-        static void AddVisitCost(double[] values, ref int count, double newValue, int capacity)
-        {
-            if (count >= capacity)
-            {
-                Console.WriteLine("Місця в масиві більше немає (досягнуто місткості 100 записів).");
-                return;
-            }
-
-            values[count] = newValue;
-            count++;
-            Console.WriteLine($"Вартість прийому {newValue:F2} грн додано під номером #{count}.");
-        }
-
-        // Видалення елемента за індексом зі зсувом решти елементів вліво та зменшенням ref-лічильника (Рівень Б)
-        static void RemoveAt(double[] values, ref int count, int index)
-        {
-            if (index < 0 || index >= count)
-            {
-                Console.WriteLine("Помилка: неправильний номер запису. Масив залишився без змін.");
-                return;
-            }
-
-            double removedValue = values[index];
-
-            for (int i = index; i < count - 1; i++)
-            {
-                values[i] = values[i + 1];
-            }
-
-            values[count - 1] = 0;
-            count--;
-            Console.WriteLine($"Запис #{index + 1} ({removedValue:F2} грн) успішно видалено.");
-        }
-
-        // Виведення вмісту масиву до count у вигляді пронумерованої таблиці (без читання з клавіатури)
-        static void PrintVisitCosts(double[] values, int count)
-        {
-            Console.WriteLine("=== Вартості прийомів у клініці ===");
-
-            if (count == 0)
-            {
-                Console.WriteLine("Список прийомів порожній.");
-                return;
-            }
-
-            Console.WriteLine($"{"№",4} | {"Вартість (грн)",16}");
-            Console.WriteLine(new string('-', 23));
-
-            for (int i = 0; i < count; i++)
-            {
-                Console.WriteLine($"{i + 1,4} | {values[i],16:F2}");
-            }
-        }
-
-        // Пошук найбільшої вартості та її індексу через два out-параметри (порожній набір оброблено окремо)
-        static bool FindMaxVisitCost(double[] values, int count, out double maxValue, out int maxIndex)
-        {
-            if (count <= 0)
-            {
-                maxValue = 0;
-                maxIndex = -1;
-                return false;
-            }
-
-            maxValue = values[0];
-            maxIndex = 0;
-
-            for (int i = 1; i < count; i++)
-            {
-                if (values[i] > maxValue)
-                {
-                    maxValue = values[i];
-                    maxIndex = i;
-                }
-            }
-
-            return true;
-        }
-
-        // Обчислення суми та середньої вартості через два out-параметри із захистом від ділення на нуль
-        static void CalculateStatistics(double[] values, int count, out double sum, out double average)
-        {
-            sum = 0;
-            for (int i = 0; i < count; i++)
-            {
-                sum += values[i];
-            }
-
-            average = count > 0 ? sum / count : 0;
-        }
-
-        // Спроба змінити int-параметр без ref (змінюється лише копія всередині методу)
+        // Спроба змінити int-параметр без ref
         static void TryIncreaseInt(int value)
         {
             value += 100;
             Console.WriteLine($"  Усередині TryIncreaseInt: value = {value}");
         }
 
-        // Зміна елемента масиву (масив передається за посиланням, зміна залишається назовні)
+        // Зміна елемента масиву
         static void IncreaseFirstElement(int[] values)
         {
             if (values.Length > 0)
@@ -388,7 +491,7 @@ namespace VetClinic
             }
         }
 
-        // Пункт 7: Демонстрація різниці між значимим і посилальним типом (Рівень А, п. 4)
+        // Демонстрація різниці між значимим і посилальним типом
         static void DemonstrateValueVsReference()
         {
             Console.WriteLine("=== Дослід: значимий тип (int) і посилальний тип (масив) ===\n");
