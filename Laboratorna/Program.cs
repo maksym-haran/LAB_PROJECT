@@ -60,6 +60,13 @@ namespace VetClinic
                         DemonstrateValueVsReference();
                         Pause();
                         break;
+                    case "8":
+                        PrintVisitCosts(visitCosts, visitCount);
+                        int numberToRemove = ReadInt($"Введіть номер запису для видалення (1..{Capacity}): ", 1, Capacity);
+                        RemoveAt(visitCosts, ref visitCount, numberToRemove - 1);
+                        Console.WriteLine($"Кількість записів у Main після видалення: {visitCount}");
+                        Pause();
+                        break;
                     case "0": running = false; Console.WriteLine("До побачення."); break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -80,6 +87,7 @@ namespace VetClinic
             Console.WriteLine("5 — показати всі вартості прийомів");
             Console.WriteLine("6 — показати статистику прийомів");
             Console.WriteLine("7 — дослід: значимий і посилальний типи");
+            Console.WriteLine("8 — видалити вартість прийому за номером");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -285,6 +293,27 @@ namespace VetClinic
             Console.WriteLine($"Вартість прийому {newValue:F2} грн додано під номером #{count}.");
         }
 
+        // Видалення елемента за індексом зі зсувом решти елементів вліво та зменшенням ref-лічильника (Рівень Б)
+        static void RemoveAt(double[] values, ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: неправильний номер запису. Масив залишився без змін.");
+                return;
+            }
+
+            double removedValue = values[index];
+
+            for (int i = index; i < count - 1; i++)
+            {
+                values[i] = values[i + 1];
+            }
+
+            values[count - 1] = 0;
+            count--;
+            Console.WriteLine($"Запис #{index + 1} ({removedValue:F2} грн) успішно видалено.");
+        }
+
         // Виведення вмісту масиву до count у вигляді пронумерованої таблиці (без читання з клавіатури)
         static void PrintVisitCosts(double[] values, int count)
         {
@@ -365,13 +394,13 @@ namespace VetClinic
             Console.WriteLine("=== Дослід: значимий тип (int) і посилальний тип (масив) ===\n");
 
             int singlePrice = 350;
-            Console.WriteLine($"1. Значимий тип int (без ref):");
+            Console.WriteLine("1. Значимий тип int (без ref):");
             Console.WriteLine($"  До виклику:    singlePrice = {singlePrice}");
             TryIncreaseInt(singlePrice);
             Console.WriteLine($"  Після виклику: singlePrice = {singlePrice} (оригінал не змінився)\n");
 
             int[] prices = { 350, 500, 650 };
-            Console.WriteLine($"2. Посилальний тип int[] (масив):");
+            Console.WriteLine("2. Посилальний тип int[] (масив):");
             Console.WriteLine($"  До виклику:    prices[0] = {prices[0]}");
             IncreaseFirstElement(prices);
             Console.WriteLine($"  Після виклику: prices[0] = {prices[0]} (елемент змінився назовні)");
