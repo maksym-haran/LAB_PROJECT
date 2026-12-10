@@ -214,7 +214,39 @@ namespace VetClinic
             }
         }
 
-        // Виведення всіх записів таблицею з вирівняними стовпцями (перебір лише до count)
+        // Обчислення загальної виручки клініки (лише рахує й повертає число)
+        static double CalculateTotalRevenue(double[] costs, int count)
+        {
+            double total = 0.0;
+            for (int i = 0; i < count; i++)
+            {
+                total += costs[i];
+            }
+
+            return total;
+        }
+
+        // Обчислення частки щеплених тварин у відсотках із захистом від ділення на нуль
+        static double CalculateVaccinatedPercent(bool[] vaccinated, int count)
+        {
+            if (count <= 0)
+            {
+                return 0.0;
+            }
+
+            int vaccinatedCount = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (vaccinated[i])
+                {
+                    vaccinatedCount++;
+                }
+            }
+
+            return (double)vaccinatedCount / count * 100.0;
+        }
+
+        // Виведення всіх записів таблицею та підсумкової величини під нею (перебір лише до count)
         static void PrintAllVisits(
             int[] ids, string[] petNames, int[] speciesIds, string[] owners,
             string[] doctors, DateTime[] dates, double[] costs, bool[] vaccinated, int count)
@@ -241,6 +273,11 @@ namespace VetClinic
 
             Console.WriteLine(new string('-', 91));
             Console.WriteLine($"Записів: {count}.");
+
+            double totalRevenue = CalculateTotalRevenue(costs, count);
+            double vaccinatedPercent = CalculateVaccinatedPercent(vaccinated, count);
+            Console.WriteLine($"Загальна виручка:  {totalRevenue:F2} грн");
+            Console.WriteLine($"Частка щеплених:   {vaccinatedPercent:F1}%");
         }
 
         // Додавання повного запису прийому в 8 паралельних масивів
